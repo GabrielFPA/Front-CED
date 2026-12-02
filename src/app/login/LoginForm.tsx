@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, entrar } from "@/lib/api";
-import { obterSessao, salvarToken } from "@/lib/auth";
+import {limparToken, obterSessao, rotaInicial, salvarToken} from "@/lib/auth";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Field";
 
@@ -28,7 +28,13 @@ export function LoginForm() {
     try {
       const token = await entrar(email.trim(), senha);
       salvarToken(token, manterConectado);
-      router.replace("/inicio");
+
+      const destino = rotaInicial();
+      if (destino === "/login") {
+        limparToken();
+        throw new ApiError(403, "Seu perfil não tem acesso ao sistema.");
+      }
+      router.replace(destino);
     } catch (e) {
       setErro(e instanceof ApiError ? e.message : "Ocorreu um erro inesperado. Tente novamente.");
       setEnviando(false);
