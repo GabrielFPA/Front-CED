@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Tokens do Figma (variáveis do arquivo "SDU — Telas do Site") */
+@theme {
+  --color-navy-900: #0b2340;
+  --color-navy-800: #0c3562;
+  --color-blue-600: #195ca8;
+  --color-sky-400: #38b0f8;
+  --color-sky-100: #e3f2fd;
+  --color-ink: #0b2340; /* "text" no Figma */
+  --color-muted: #5b6b7f;
+  --color-surface: #ffffff;
+  --color-page: #f4f7fb; /* "bg" no Figma */
+  --color-page-muted: #eaf0f7; /* "bg-muted" no Figma */
+  --color-line: #d6dfea; /* "border" no Figma */
+  --color-on-dark: #ffffff;
+  --color-danger: #b42318; /* não existe no Figma: usado só em mensagens de erro */
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 4px 16px 0 rgba(11, 35, 64, 0.07);
+  --shadow-tab: 0 1px 6px 0 rgba(11, 35, 64, 0.07);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Checkbox do Figma (18px, borda 1.5px, raio 5px) */
+.ced-checkbox {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--color-line);
+  border-radius: 5px;
+  background-color: var(--color-surface);
+  cursor: pointer;
+}
+
+.ced-checkbox:checked {
+  border-color: var(--color-blue-600);
+  background-color: var(--color-blue-600);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px;
+}
+
+.ced-checkbox:focus-visible {
+  outline: 2px solid var(--color-blue-600);
+  outline-offset: 2px;
+}
