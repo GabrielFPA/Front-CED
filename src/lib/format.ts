@@ -13,3 +13,11 @@ export function formatarTamanho(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** A API manda GiB. */
+export function formatarArmazenamento(gib: number): string {
+  if (gib >= 1) return `${gib.toFixed(2)} GiB`;
+  const mib = gib * 1024;
+  if (mib >= 1) return `${mib.toFixed(2)} MiB`;
+  return `${(mib * 1024).toFixed(1)} KiB`;
+}
