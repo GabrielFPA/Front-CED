@@ -24,9 +24,16 @@ const MSG_SEM_CONEXAO = "Não foi possível conectar ao servidor. Verifique se a
 
 async function extrairMensagem(res: Response): Promise<string> {
   const texto = (await res.text().catch(() => "")).trim();
-  // BadRequest(string) / NotFound(string) vêm como texto curto; exceções não tratadas vêm como página de erro.
-  if (res.status < 500 && texto && texto.length <= 200 && !texto.startsWith("<")) {
-    return texto.replace(/^"|"$/g, "");
+  if (res.status < 500 && texto && !texto.startsWith("<")) {
+    try {
+      const d = JSON.parse(texto);
+      if (typeof d === "string") return d;
+      if (Array.isArray(d)) return d.map((e) => e?.description ?? e).join(" ");
+      if (d?.errors) return Object.values(d.errors).flat().join(" ");
+      if (d?.message ?? d?.title) return d.message ?? d.title;
+    } catch {
+      if (texto.length <= 200) return texto; // texto puro, não JSON
+    }
   }
   return `O servidor não conseguiu concluir a ação (erro ${res.status}).`;
 }
@@ -75,6 +82,7 @@ export async function entrar(email: string, senha: string): Promise<string> {
     throw new ApiError(res.status, "E-mail ou senha inválidos.");
   }
   if (!res.ok) {
+    console.log(res.status);
     throw new ApiError(res.status, "Não foi possível entrar agora. Tente novamente.");
   }
 
@@ -114,20 +122,36 @@ export async function listarMeusArquivos(): Promise<Arquivo[]> {
   return res.json();
 }
 
-export async function enviarExame(pacienteId: string, tipoDoExame: string, arquivo: File): Promise<void> {
-  const form = new FormData();
-  form.append("civilianId", pacienteId);
-  form.append("examType", tipoDoExame);
-  form.append("file", arquivo);
-  await requisitar("/api/file/upload/exam", { method: "POST", body: form });
+function comQuery(caminho: string, params: Record<string, string>): string {
+  const qs = new URLSearchParams(params).toString();
+  return qs ? `${caminho}?${qs}` : caminho;
 }
 
-export async function enviarDiagnostico(pacienteId: string, cid: string, arquivo: File): Promise<void> {
+export async function enviarExame(
+    pacienteId: string,
+    tipoDoExame: string,
+    arquivo: File
+): Promise<void> {
   const form = new FormData();
   form.append("civilianId", pacienteId);
-  form.append("cid", cid);
   form.append("file", arquivo);
-  await requisitar("/api/file/upload/diagnostic", { method: "POST", body: form });
+
+  const endpoint = comQuery("/api/file/upload/exam", { examType: tipoDoExame });
+  await requisitar(endpoint, { method: "POST", body: form });
+}
+
+export async function enviarDiagnostico(
+    pacienteId: string,
+    cid: string,
+    arquivo: File
+): Promise<void> {
+  const form = new FormData();
+  form.append("civilianId", pacienteId);
+  form.append("file", arquivo);
+
+  // Move `cid` back into `form.append("cid", cid)` if `/api/file/upload/diagnostic` uses `[FromForm]` for `cid`.
+  const endpoint = comQuery("/api/file/upload/diagnostic", { cid });
+  await requisitar(endpoint, { method: "POST", body: form });
 }
 
 const EXTENSAO_POR_MIME: Record<string, string> = {
@@ -165,4 +189,58 @@ export async function baixarArquivo(arquivoId: string): Promise<void> {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+export function mensagemDeErro(e: unknown, padrao: string): string {
+  return e instanceof ApiError ? e.message : padrao;
+}
+
+function postJson(corpo: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) };
+}
+
+export type DashboardEntidade = { name: string; fileAmount: number; totalUsedStorage: number };
+export type Profissional = { id: string; name: string; email: string; cim: string | null };
+export type ModoConsulta = "Before" | "Around" | "After";
+/** Formato ainda não conhecido: tratado de forma genérica na tela. */
+export type Consulta = {
+  id: string;
+  date: string;
+  citizenId: string;
+  professionalId: string;
+  entityId: string;
+  status: string; // "Agendado", "Ausente", ...
+};
+
+export type AcaoConsulta = "cancel" | "complete" | "missed";
+export async function obterDashboardEntidade(): Promise<DashboardEntidade> {
+  return (await requisitar("/api/User/entity/getdashboard")).json();
+}
+
+export async function listarProfissionais(): Promise<Profissional[]> {
+  return (await requisitar("/api/User/entity/getprofessionals")).json();
+}
+
+export async function cadastrarProfissional(dados: {
+  name: string; email: string; password: string; cpf: string; cim: string;
+}): Promise<void> {
+  await requisitar("/api/User/register/professional", postJson(dados)); // 200 vazio = sucesso
+}
+
+export async function buscarConsultas(profissionalId: string, modo: ModoConsulta): Promise<Consulta[]> {
+  const res = await requisitar("/api/Appointments/search", postJson({
+    mode: modo,
+    status: null,
+    citizenId: null,
+    professionalId: profissionalId,
+    entityId: null,
+    date: new Date().toISOString(),
+  }));
+  const dados = await res.json();
+  return Array.isArray(dados) ? dados : dados?.items ?? [];
+}
+
+export async function alterarConsulta(consultaId: string, acao: AcaoConsulta): Promise<void> {
+  // Ajuste aqui se o backend esperar outro formato (corpo JSON, PUT, etc.).
+  await requisitar(`/api/Appointments/${acao}?id=${encodeURIComponent(consultaId)}`, { method: "POST" });
 }
