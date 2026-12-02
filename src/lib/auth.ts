@@ -83,3 +83,14 @@ export function obterSessao(): Sessao | null {
     email: typeof payload.sub === "string" ? payload.sub : null,
   };
 }
+
+const ROTA_INICIAL: Record<Papel, string> = {
+  Professional: "/profissional",
+  Citizen: "/cidadao",
+  Entity: "/entidade",
+};
+
+/** Para onde esta pessoa deve ir depois de logar. Sem sessão ou sem papel reconhecido → login. */
+export function rotaInicial(sessao: Sessao | null = obterSessao()): string {
+  return sessao?.papel ? ROTA_INICIAL[sessao.papel] : "/login";
+}
