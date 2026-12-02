@@ -17,6 +17,9 @@ export type Paciente = { id: string; name: string; email: string };
 /** O backend devolve `Type` com o nome da classe: "Exam" ou "Diagnostic". */
 export type Arquivo = { id: string; type: string; date: string };
 
+/** Pula a página de aviso do ngrok (plano gratuito). Qualquer valor serve; o servidor normal ignora. */
+const HEADER_NGROK = { "ngrok-skip-browser-warning": "true" };
+
 const MSG_SEM_CONEXAO = "Não foi possível conectar ao servidor. Verifique se a API está em execução.";
 
 async function extrairMensagem(res: Response): Promise<string> {
@@ -30,6 +33,7 @@ async function extrairMensagem(res: Response): Promise<string> {
 
 async function requisitar(caminho: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
+  for (const [nome, valor] of Object.entries(HEADER_NGROK)) headers.set(nome, valor);
   const token = obterToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -59,7 +63,7 @@ export async function entrar(email: string, senha: string): Promise<string> {
   try {
     res = await fetch(`${API_URL}/api/user/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...HEADER_NGROK },
       body: JSON.stringify({ email, password: senha }),
     });
   } catch {
