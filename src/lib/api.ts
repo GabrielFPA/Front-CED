@@ -278,3 +278,11 @@ export async function buscarMinhasConsultas(filtro: {
   const dados = await res.json();
   return Array.isArray(dados) ? dados : dados?.items ?? [];
 }
+
+/** Profissional: agenda uma consulta com um paciente (POST /api/Appointments/new). */
+export async function criarConsulta(patientId: string, data: Date): Promise<void> {
+    await requisitar("/api/Appointments/new", postJson({
+        date: data.toISOString(),
+        patientId,
+    }));
+}
