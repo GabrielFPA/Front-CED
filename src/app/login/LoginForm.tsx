@@ -17,7 +17,8 @@ export function LoginForm() {
 
   // Quem já tem sessão válida vai direto para o Início.
   useEffect(() => {
-    if (obterSessao()) router.replace("/inicio");
+    const sessao = obterSessao()
+    if (sessao?.papel) router.replace(rotaInicial(sessao));
   }, [router]);
 
   async function aoEnviar(evento: FormEvent<HTMLFormElement>) {
