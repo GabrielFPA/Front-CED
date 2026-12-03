@@ -92,9 +92,32 @@ export async function entrar(email: string, senha: string): Promise<string> {
   return token;
 }
 
-async function listarPacientes(cpf: string): Promise<Paciente[]> {
-  const res = await requisitar(`/api/user/professional/registered/citizens?cpf=${encodeURIComponent(cpf)}`);
+export type FiltroPaciente = { name?: string; email?: string; cpf?: string };
+
+async function listarPacientes(filtro: FiltroPaciente): Promise<Paciente[]> {
+  const params = new URLSearchParams();
+  if (filtro.name) params.set("name", filtro.name);
+  if (filtro.email) params.set("email", filtro.email);
+  if (filtro.cpf) params.set("cpf", filtro.cpf);
+
+  const res = await requisitar(`/api/user/professional/registered/citizens?${params}`);
   return res.json();
+}
+
+/**
+ * Busca pacientes por nome, e-mail ou CPF. No CPF, o backend compara como texto exato e
+ * não se sabe se foi cadastrado com ou sem máscara, então tenta os dois formatos.
+ */
+export async function buscarPacientes(filtro: FiltroPaciente): Promise<Paciente[]> {
+  if (filtro.cpf) {
+    const digitos = apenasDigitos(filtro.cpf);
+    for (const candidato of [digitos, formatarCpf(digitos)]) {
+      const lista = await listarPacientes({ cpf: candidato });
+      if (lista.length > 0) return lista;
+    }
+    return [];
+  }
+  return listarPacientes(filtro);
 }
 
 /**
@@ -102,12 +125,8 @@ async function listarPacientes(cpf: string): Promise<Paciente[]> {
  * se foi cadastrado com ou sem máscara, então tenta os dois formatos.
  */
 export async function buscarPacientePorCpf(cpf: string): Promise<Paciente | null> {
-  const digitos = apenasDigitos(cpf);
-  for (const candidato of [digitos, formatarCpf(digitos)]) {
-    const lista = await listarPacientes(candidato);
-    if (lista.length > 0) return lista[0];
-  }
-  return null;
+  const lista = await buscarPacientes({ cpf });
+  return lista[0] ?? null;
 }
 
 /** Profissional: arquivos de um paciente (GET /api/file/getbyid). */
@@ -243,4 +262,19 @@ export async function buscarConsultas(profissionalId: string, modo: ModoConsulta
 export async function alterarConsulta(consultaId: string, acao: AcaoConsulta): Promise<void> {
   // Ajuste aqui se o backend esperar outro formato (corpo JSON, PUT, etc.).
   await requisitar(`/api/Appointments/${acao}?id=${encodeURIComponent(consultaId)}`, { method: "POST" });
+}
+
+export type StatusConsulta = "Agendado" | "Cancelado" | "Efetuado" | "Ausente";
+
+/** Profissional: as próprias consultas (POST /api/Appointments/search/own). */
+export async function buscarMinhasConsultas(filtro: {
+  mode?: ModoConsulta | null;
+  status?: StatusConsulta | null;
+}): Promise<Consulta[]> {
+  const res = await requisitar("/api/Appointments/search/own", postJson({
+    mode: filtro.mode ?? null,
+    status: filtro.status ?? null,
+  }));
+  const dados = await res.json();
+  return Array.isArray(dados) ? dados : dados?.items ?? [];
 }
