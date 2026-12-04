@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ApiError, entrar } from "@/lib/api";
 import {limparToken, obterSessao, rotaInicial, salvarToken} from "@/lib/auth";
@@ -104,7 +105,15 @@ export function LoginForm() {
         </Button>
       </div>
 
-      <p className="text-center text-[13px] text-muted">Projeto acadêmico e demonstrativo</p>
+      <div className="flex flex-col gap-[8px] text-center text-[14px] text-muted">
+        <p>
+          Paciente e ainda não tem conta?{" "}
+          <Link href="/cadastro" className="font-medium text-blue-600">
+            Criar conta
+          </Link>
+        </p>
+        <p className="text-[13px]">Projeto acadêmico e demonstrativo</p>
+      </div>
     </form>
   );
 }

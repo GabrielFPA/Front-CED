@@ -240,6 +240,27 @@ export async function listarProfissionais(): Promise<Profissional[]> {
   return (await requisitar("/api/User/entity/getprofessionals")).json();
 }
 
+/**
+ * POST /api/User/register/citizen (público): cria uma conta de paciente.
+ * O CPF vai só com dígitos: é o primeiro formato que a busca do profissional tenta.
+ * Erros de e-mail repetido ou senha fraca chegam como 500 sem mensagem, então caem no texto genérico.
+ */
+export async function cadastrarPaciente(dados: {
+  name: string; email: string; password: string; cpf: string;
+}): Promise<void> {
+  try {
+    await requisitar("/api/User/register/citizen", postJson({ ...dados, cpf: apenasDigitos(dados.cpf) }));
+  } catch (e) {
+    if (e instanceof ApiError && e.status >= 500) {
+      throw new ApiError(
+        e.status,
+        "Não foi possível criar a conta. Verifique se o e-mail já está cadastrado e se a senha atende às regras.",
+      );
+    }
+    throw e;
+  }
+}
+
 export async function cadastrarProfissional(dados: {
   name: string; email: string; password: string; cpf: string; cim: string;
 }): Promise<void> {
