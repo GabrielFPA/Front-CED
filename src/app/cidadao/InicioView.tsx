@@ -5,6 +5,7 @@ import { CardHeader } from "@/components/CardHeader";
 import { ResultadoItem } from "@/components/ResultadoItem";
 import { maisRecentesPrimeiro } from "@/lib/arquivos";
 import { formatarDataHora } from "@/lib/format";
+import { ConsultasCard } from "../profissional/ConsultasCard";
 import { Cabecalho } from "./Cabecalho";
 import { useDocumentosDoPaciente } from "./useDocumentosDoPaciente";
 
@@ -29,7 +30,7 @@ export function InicioView() {
         onSair={sair}
       />
 
-      <main className="flex flex-1 flex-col px-[24px] pt-[40px] pb-[32px] lg:px-[48px]">
+      <main className="flex flex-1 flex-col gap-[32px] px-[24px] pt-[40px] pb-[32px] lg:px-[48px]">
         <section className="flex min-w-0 flex-col gap-[24px] rounded-[16px] border border-line bg-surface p-[32px] shadow-card">
           <CardHeader
             iconSrc="/assets/inicio/icon-file-text.svg"
@@ -68,6 +69,8 @@ export function InicioView() {
             Ver todos os documentos no meu perfil →
           </Link>
         </section>
+
+        <ConsultasCard papel="Citizen" aoSessaoExpirada={sair} />
       </main>
 
       <footer className="flex justify-center px-[24px] pb-[36px]">

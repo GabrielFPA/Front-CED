@@ -50,7 +50,7 @@ export function Cabecalho({ titulo, subtitulo, podeEnviar, podeConsultar, onSair
               Início
             </LinkMenu>
             {podeEnviar && <LinkMenu href="#enviar">Enviar documento</LinkMenu>}
-            {podeConsultar && <LinkMenu href="#consultar">Consultar</LinkMenu>}
+            {podeConsultar && <LinkMenu href="#consultar">Consultas</LinkMenu>}
           </div>
 
           <div className="flex items-center gap-[10px]">

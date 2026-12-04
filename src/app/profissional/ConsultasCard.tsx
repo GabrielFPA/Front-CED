@@ -20,6 +20,11 @@ import { Input } from "@/components/Field";
 
 type ConsultasCardProps = {
     aoSessaoExpirada: () => void;
+    /**
+     * Profissional (padrão): agenda, cancela e atualiza consultas e vê o paciente de cada uma.
+     * Cidadão: só acompanha as próprias consultas e vê o profissional.
+     */
+    papel?: "Professional" | "Citizen";
 };
 
 // null = sem filtro ("Todas").
@@ -81,7 +86,9 @@ function BotaoAcao({
     );
 }
 
-export function ConsultasCard({ aoSessaoExpirada }: ConsultasCardProps) {
+export function ConsultasCard({ aoSessaoExpirada, papel = "Professional" }: ConsultasCardProps) {
+    const profissional = papel === "Professional";
+
     // Lista e filtros
     const [modo, setModo] = useState<ModoConsulta | null>(null);
     const [status, setStatus] = useState<StatusConsulta | null>(null);
@@ -195,16 +202,20 @@ export function ConsultasCard({ aoSessaoExpirada }: ConsultasCardProps) {
                 <CardHeader
                     iconSrc="/assets/inicio/icon-clock.svg"
                     titulo="Minhas consultas"
-                    descricao="Agende, acompanhe e atualize os seus atendimentos."
+                    descricao={
+                        profissional
+                            ? "Agende, acompanhe e atualize os seus atendimentos."
+                            : "Acompanhe as suas consultas."
+                    }
                 />
-                {!novaAberta && (
+                {profissional && !novaAberta && (
                     <Button type="button" onClick={() => setNovaAberta(true)}>
                         Nova consulta
                     </Button>
                 )}
             </div>
 
-            {novaAberta && (
+            {profissional && novaAberta && (
                 <div className="flex flex-col gap-[16px] rounded-[12px] border border-line p-[20px]">
                     <p className="text-[15px] font-medium text-ink">Nova consulta</p>
 
@@ -304,8 +315,12 @@ export function ConsultasCard({ aoSessaoExpirada }: ConsultasCardProps) {
                             <div className="flex items-center justify-between gap-[12px]">
                                 <div className="flex min-w-0 flex-col">
                                     <span className="text-[14px] text-ink">{formatarDataHora(c.date)}</span>
-                                    {/* A API só devolve o id do paciente; trocar por nome se um dia ele vier junto. */}
-                                    <span className="truncate text-[13px] text-muted">Paciente #{c.citizenId.slice(0, 8)}</span>
+                                    {/* A API só devolve ids; trocar por nome se um dia ele vier junto. */}
+                                    <span className="truncate text-[13px] text-muted">
+                                        {profissional
+                                            ? `Paciente #${c.citizenId.slice(0, 8)}`
+                                            : `Profissional #${c.professionalId.slice(0, 8)}`}
+                                    </span>
                                 </div>
                                 <span
                                     className={`shrink-0 rounded-full px-[10px] py-[4px] text-[12px] ${
@@ -316,7 +331,7 @@ export function ConsultasCard({ aoSessaoExpirada }: ConsultasCardProps) {
                 </span>
                             </div>
 
-                            {agendada && (
+                            {profissional && agendada && (
                                 <div className="flex flex-wrap gap-[8px]">
                                     {jaPassou && (
                                         <>

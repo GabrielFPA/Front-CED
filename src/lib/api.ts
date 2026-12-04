@@ -4,8 +4,8 @@ import { apenasDigitos, formatarCpf } from "./cpf";
 
 export class ApiError extends Error {
   constructor(
-    public status: number,
-    message: string,
+      public status: number,
+      message: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -197,8 +197,8 @@ export async function baixarArquivo(arquivoId: string): Promise<void> {
   const blob = await res.blob();
   // O backend não expõe Content-Disposition no CORS, então o nome costuma cair no plano B.
   const nome =
-    nomeDoCabecalho(res.headers.get("Content-Disposition")) ??
-    `documento-${arquivoId.slice(0, 8)}${EXTENSAO_POR_MIME[blob.type] ?? ""}`;
+      nomeDoCabecalho(res.headers.get("Content-Disposition")) ??
+      `documento-${arquivoId.slice(0, 8)}${EXTENSAO_POR_MIME[blob.type] ?? ""}`;
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -253,8 +253,8 @@ export async function cadastrarPaciente(dados: {
   } catch (e) {
     if (e instanceof ApiError && e.status >= 500) {
       throw new ApiError(
-        e.status,
-        "Não foi possível criar a conta. Verifique se o e-mail já está cadastrado e se a senha atende às regras.",
+          e.status,
+          "Não foi possível criar a conta. Verifique se o e-mail já está cadastrado e se a senha atende às regras.",
       );
     }
     throw e;
@@ -299,11 +299,10 @@ export async function buscarMinhasConsultas(filtro: {
   const dados = await res.json();
   return Array.isArray(dados) ? dados : dados?.items ?? [];
 }
-
 /** Profissional: agenda uma consulta com um paciente (POST /api/Appointments/new). */
 export async function criarConsulta(patientId: string, data: Date): Promise<void> {
-    await requisitar("/api/Appointments/new", postJson({
-        date: data.toISOString(),
-        patientId,
-    }));
+  await requisitar("/api/Appointments/new", postJson({
+    date: data.toISOString(),
+    patientId,
+  }));
 }
